@@ -5,7 +5,7 @@
 // Interface: { modo, ler(codigo), observar(codigo, cb) -> parar, transacao(codigo, fn) -> Promise<{ok, sala}> }
 // `fn(salaAtual|null)` devolve a nova sala, ou undefined para cancelar.
 
-import { FIREBASE_CONFIG } from './config.js';
+import { FIREBASE_CONFIG } from './config.js?v=8';
 
 const FB_VER = '10.14.1';
 
@@ -42,11 +42,14 @@ async function criarFirebase() {
       const nada = () => {};
       r.on('value', nada);
       try {
-        await r.once('value');
+        // Valor real do servidor. Se o cache local ainda vier vazio na
+        // transação, usamos este valor; o Firebase confere com o servidor e
+        // repete a transação se houver diferença.
+        const conhecido = (await r.once('value')).val();
         let cancelou = false;
         const res = await r.transaction((atual) => {
           cancelou = false;
-          const nova = fn(ler(atual));
+          const nova = fn(ler(atual ?? conhecido));
           if (nova === undefined) { cancelou = true; return; }
           return gravar(nova);
         });

@@ -163,8 +163,8 @@ body.vezMinha #tMesa .card{touch-action:none}
 </div>
 
 <script type="module">
-import { novaPartida, descer, comprar, ehJogoValido, ordenarMao, nomeCarta, NAIPES } from './mexe-engine.js';
-import { criarSync } from './sync.js';
+import { novaPartida, descer, comprar, ehJogoValido, ordenarMao, nomeCarta, NAIPES } from './mexe-engine.js?v=8';
+import { criarSync } from './sync.js?v=8';
 
 const $ = (id) => document.getElementById(id);
 const SIMB = { C: '♥', O: '♦', E: '♠', P: '♣' };
@@ -176,8 +176,8 @@ const pegar = (k) => { try { return localStorage.getItem(k); } catch { return nu
 
 const sync = await criarSync();
 $('modo').textContent = sync.modo === 'online'
-  ? 'Online: cada um joga no seu celular.'
-  : 'Modo de teste local: sem Firebase configurado, só funciona entre abas deste aparelho.';
+  ? 'Online: cada um joga no seu celular. · v0.8'
+  : 'Modo de teste local: sem Firebase configurado, só funciona entre abas deste aparelho. · v0.8';
 
 // Identidade deste aparelho. No modo local cada aba é um jogador diferente.
 function meuId() {
