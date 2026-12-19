@@ -35,15 +35,25 @@ async function criarFirebase() {
       return ler((await ref(codigo).once('value')).val());
     },
     async transacao(codigo, fn) {
-      // Lê antes: sem isso o Firebase pode chamar fn com null numa sala que existe.
-      await ref(codigo).once('value');
-      let cancelou = false;
-      const res = await ref(codigo).transaction((atual) => {
-        const nova = fn(ler(atual));
-        if (nova === undefined) { cancelou = true; return; }
-        return gravar(nova);
-      });
-      return { ok: res.committed && !cancelou, sala: ler(res.snapshot.val()) };
+      // O Firebase roda a transação primeiro com o que tem em cache. Sem um
+      // ouvinte ativo, esse cache é vazio e a sala "não existe". Por isso
+      // mantemos um ouvinte ligado e esperamos o valor real do servidor.
+      const r = ref(codigo);
+      const nada = () => {};
+      r.on('value', nada);
+      try {
+        await r.once('value');
+        let cancelou = false;
+        const res = await r.transaction((atual) => {
+          cancelou = false;
+          const nova = fn(ler(atual));
+          if (nova === undefined) { cancelou = true; return; }
+          return gravar(nova);
+        });
+        return { ok: res.committed && !cancelou, sala: ler(res.snapshot.val()) };
+      } finally {
+        r.off('value', nada);
+      }
     },
   };
 }

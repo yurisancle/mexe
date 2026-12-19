@@ -360,6 +360,7 @@ async function entrar(c) {
   if (!/^[A-Z]{4}$/.test(c)) { aviso('O código tem 4 letras.'); return; }
   let motivo = '';
   const r = await sync.transacao(c, (atual) => {
+    motivo = '';
     if (!atual) { motivo = 'Sala não encontrada. Confira o código.'; return; }
     const ja = atual.jogadores.find((j) => j.id === EU);
     if (ja) return ja.nome === nome ? undefined : { ...atual, jogadores: atual.jogadores.map((j) => j.id === EU ? { ...j, nome } : j) };
@@ -406,6 +407,7 @@ async function jogar(acao) {
   const versao = sala.versao;
   let erro = '';
   const r = await sync.transacao(codigo, (a) => {
+    erro = '';
     if (!a || a.versao !== versao || a.status !== 'jogo') { erro = 'A mesa mudou. Confira e tente de novo.'; return; }
     const eu = a.partida.jogadores[a.partida.vez];
     const res = acao(a.partida, eu);
