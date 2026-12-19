@@ -77,6 +77,11 @@ body.vezMinha #tMesa .card{touch-action:none}
 @keyframes balanca{0%,100%{transform:none}10%,50%,90%{transform:translateX(-14px) rotate(-1.5deg)}30%,70%{transform:translateX(14px) rotate(1.5deg)}}
 .wrap.balanca{animation:balanca .6s ease-in-out 2}
 #apressar{background:#ff8a3d;color:var(--blk);width:100%}
+.sairBtn{min-height:36px;font-size:14px;padding:0 12px}
+.dlg{position:fixed;inset:0;background:rgba(0,0,0,.6);display:grid;place-items:center;z-index:20;padding:16px}
+.dlg>div{background:#123d2b;border-radius:16px;padding:20px;max-width:360px;width:100%;box-shadow:0 10px 30px rgba(0,0,0,.5)}
+.dlg p{margin:0 0 16px}
+.dlg .acoes{margin-top:0}
 .card.nova{box-shadow:0 0 0 3px var(--ok),0 6px 14px rgba(0,0,0,.35)}
 .card.nova::after{content:"nova";position:absolute;top:-9px;left:50%;transform:translateX(-50%);background:var(--ok);color:var(--blk);font-size:10px;font-weight:800;padding:1px 6px;border-radius:999px;line-height:1.4}
 .card.ult{box-shadow:0 0 0 2px var(--ok),0 3px 6px rgba(0,0,0,.25)}
@@ -128,7 +133,7 @@ body.vezMinha #tMesa .card{touch-action:none}
   <section id="tMesa" hidden style="flex:1;flex-direction:column;display:flex">
     <div class="topo">
       <div class="jogadores" id="jogadores"></div>
-      <div class="monte" id="monte"></div>
+      <div class="linha" style="flex:none;align-items:center;gap:10px"><div class="monte" id="monte"></div><button class="ghost sairBtn" id="sairMesa">Sair</button></div>
     </div>
     <div class="ultima" id="ultima"></div>
     <div class="mesa" id="mesa"></div>
@@ -159,6 +164,10 @@ body.vezMinha #tMesa .card{touch-action:none}
     <p class="nota" id="fimNota"></p>
     <button class="ghost" id="sair2">Sair da sala</button>
   </section>
+  <div class="dlg" id="dlgSair" hidden><div>
+    <p><b>Sair da partida?</b><br><span class="nota">Suas cartas voltam para o monte e o jogo continua com quem ficou. Se sobrar só uma pessoa, a partida acaba.</span></p>
+    <div class="acoes"><button class="ghost" id="sairNao">Continuar jogando</button><button class="pri" id="sairSim">Sair</button></div>
+  </div></div>
   <div class="msg" id="msg" hidden></div>
 </div>
 
@@ -176,8 +185,8 @@ const pegar = (k) => { try { return localStorage.getItem(k); } catch { return nu
 
 const sync = await criarSync();
 $('modo').textContent = sync.modo === 'online'
-  ? 'Online: cada um joga no seu celular. · v0.8'
-  : 'Modo de teste local: sem Firebase configurado, só funciona entre abas deste aparelho. · v0.8';
+  ? 'Online: cada um joga no seu celular. · v0.9'
+  : 'Modo de teste local: sem Firebase configurado, só funciona entre abas deste aparelho. · v0.9';
 
 // Identidade deste aparelho. No modo local cada aba é um jogador diferente.
 function meuId() {
@@ -222,7 +231,7 @@ function mostrar(id) { TELAS.forEach((t) => ($(t).hidden = t !== id)); }
 
 function render() {
   if (!sala) { mostrar('tEntrar'); return; }
-  if (sala.status === 'espera') return renderEspera();
+  if (sala.status === 'espera') { $('dlgSair').hidden = true; return renderEspera(); }
   if (sala.status === 'jogo') return renderMesa();
   if (sala.status === 'fim') return renderFim();
 }
@@ -235,9 +244,10 @@ function renderEspera() {
   const souHost = sala.host === EU;
   $('comecar').hidden = !souHost;
   $('comecar').disabled = sala.jogadores.length < 2;
-  $('espNota').textContent = souHost
+  const fimAviso = /acabou\.$/.test(sala.ultima || '') ? sala.ultima + ' ' : '';
+  $('espNota').textContent = fimAviso + (souHost
     ? (sala.jogadores.length < 2 ? 'Esperando pelo menos mais um jogador.' : 'Quando todos entrarem, comece. Quem joga primeiro é sorteado.')
-    : 'Esperando quem criou a sala começar a partida.';
+    : 'Esperando quem criou a sala começar a partida.');
 }
 
 function renderFim() {
@@ -378,14 +388,33 @@ async function sair() {
   const c = codigo;
   pararObs?.(); pararObs = null; sala = null; codigo = null;
   guardar('mexe-sala', ''); history.replaceState(null, '', location.pathname);
-  if (c) await sync.transacao(c, (atual) => {
-    if (!atual || atual.status !== 'espera') return;
-    const js = atual.jogadores.filter((j) => j.id !== EU);
-    if (js.length === atual.jogadores.length) return;
-    return { ...atual, jogadores: js, host: atual.host === EU ? (js[0]?.id ?? null) : atual.host };
-  });
+  if (c) await sync.transacao(c, (atual) => removerJogador(atual, EU));
   render();
 }
+// Tira um jogador da sala. No meio da partida, as cartas dele voltam para o
+// fundo do monte e a vez segue para o próximo; com menos de 2, a partida acaba.
+function removerJogador(atual, id) {
+  if (!atual) return;
+  const js = atual.jogadores.filter((j) => j.id !== id);
+  if (js.length === atual.jogadores.length) return;
+  const nome = atual.jogadores.find((j) => j.id === id)?.nome || 'Alguém';
+  const host = atual.host === id ? (js[0]?.id ?? null) : atual.host;
+  if (atual.status !== 'jogo' || !atual.partida) return { ...atual, jogadores: js, host };
+  const p = JSON.parse(JSON.stringify(atual.partida));
+  const i = p.jogadores.findIndex((j) => j.id === id);
+  if (i < 0) return { ...atual, jogadores: js, host };
+  const [saiu] = p.jogadores.splice(i, 1);
+  p.monte = [...saiu.mao, ...p.monte];
+  const ajusta = (k) => (k > i ? k - 1 : k) % Math.max(p.jogadores.length, 1);
+  p.vez = ajusta(p.vez);
+  p.primeiro = ajusta(p.primeiro);
+  const base = { ...atual, jogadores: js, host, versao: (atual.versao || 0) + 1, ultimasCartas: [], mexendo: null, pressa: null };
+  if (p.jogadores.length < 2) return { ...base, status: 'espera', partida: null, ultima: `${nome} saiu. A partida acabou.` };
+  return { ...base, partida: p, ultima: `${nome} saiu da partida. As cartas voltaram para o monte.` };
+}
+$('sairMesa').onclick = () => { $('dlgSair').hidden = false; $('sairNao').focus(); };
+$('sairNao').onclick = () => { $('dlgSair').hidden = true; };
+$('sairSim').onclick = () => { $('dlgSair').hidden = true; sair(); };
 $('sair').onclick = sair; $('sair2').onclick = sair;
 
 $('copiar').onclick = async () => {
