@@ -1,0 +1,590 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#0f5a3c">
+<title>Mexe</title>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="icon.svg">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;600;800&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:dark;--felt:#0f5a3c;--felt2:#0a4430;--deep:#06281c;--ink:#f3f1ea;--muted:#b9d3c6;--card:#fffdf8;--red:#c8231f;--blk:#15171c;--gold:#ffc83d;--bad:#ff6b5e;--ok:#7ef0b0}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%;margin:0}
+body{background:radial-gradient(120% 80% at 50% 0%,var(--felt),var(--felt2) 70%,var(--deep));background-attachment:fixed;color:var(--ink);font:16px/1.45 Outfit,system-ui,sans-serif;overflow-x:clip;-webkit-tap-highlight-color:transparent}
+.wrap{max-width:760px;margin:0 auto;min-height:100%;display:flex;flex-direction:column;padding:max(12px,env(safe-area-inset-top,0px)) max(4vw,16px,env(safe-area-inset-right,0px)) max(12px,env(safe-area-inset-bottom,0px)) max(4vw,16px,env(safe-area-inset-left,0px))}
+h1{font-size:clamp(36px,9vw,52px);line-height:1.05;margin:.1em 0;font-weight:800}
+h2{font-size:20px;margin:8px 0 4px}
+p{margin:.3em 0}
+button{font:inherit;font-weight:600;min-height:44px;border-radius:12px;border:0;padding:0 16px;cursor:pointer;color:var(--blk);background:var(--ink)}
+button:focus-visible,.card:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
+button:disabled{opacity:.35;cursor:not-allowed}
+button.pri{background:var(--gold)}
+button.ghost{background:transparent;color:var(--ink);box-shadow:inset 0 0 0 2px rgba(255,255,255,.35)}
+input{font:inherit;font-size:16px;min-height:48px;border-radius:10px;border:0;padding:0 12px;width:100%;background:rgba(255,255,255,.95);color:var(--blk)}
+input.cod{text-transform:uppercase;letter-spacing:.2em;font-weight:800;text-align:center}
+[hidden]{display:none!important}
+.tela{flex:1;display:flex;flex-direction:column;justify-content:center;gap:12px;padding:20px 0}
+.linha{display:flex;gap:8px}.linha>*{flex:1}
+.ou{display:flex;align-items:center;gap:10px;color:var(--muted);font-size:14px}.ou::before,.ou::after{content:"";flex:1;height:1px;background:rgba(255,255,255,.25)}
+.nota{font-size:14px;color:var(--muted)}
+.grande{font-size:clamp(28px,7vw,40px);font-weight:800;line-height:1.1}
+.codigo{font-size:clamp(44px,14vw,72px);font-weight:800;letter-spacing:.15em;line-height:1;color:var(--gold)}
+.lista{display:grid;gap:6px;margin:4px 0}
+.pessoa{background:rgba(0,0,0,.25);border-radius:12px;padding:10px 14px;display:flex;justify-content:space-between}
+.leque{display:flex;justify-content:center;margin:8px 0 4px}
+.leque .card{--w:62px;margin:0 -10px;cursor:default}
+.leque .card:nth-child(1){transform:rotate(-14deg) translateY(10px)}
+.leque .card:nth-child(2){transform:rotate(-5deg)}
+.leque .card:nth-child(3){transform:rotate(5deg)}
+.leque .card:nth-child(4){transform:rotate(14deg) translateY(10px)}
+.modo{font-size:12px;color:var(--muted);text-align:center;padding-top:6px}
+
+.topo{display:flex;gap:8px;align-items:center;justify-content:space-between;flex-wrap:wrap}
+.jogadores{display:flex;gap:6px;flex-wrap:wrap}
+.jog{background:rgba(0,0,0,.25);border-radius:999px;padding:4px 12px;font-size:14px;white-space:nowrap}
+.jog.vez{background:var(--gold);color:var(--blk);font-weight:600}
+.jog.eu{box-shadow:inset 0 0 0 2px rgba(255,255,255,.5)}
+.monte{font-size:14px;color:var(--muted);white-space:nowrap}
+.ultima{font-size:14px;color:var(--muted);margin-top:6px;min-height:1.4em}
+
+.mesa{flex:1;display:flex;flex-wrap:wrap;align-content:flex-start;gap:10px;padding:10px 0;min-height:150px}
+.jogo{display:flex;gap:3px;padding:8px;border-radius:12px;background:rgba(0,0,0,.18);box-shadow:inset 0 0 0 2px rgba(255,255,255,.12)}
+.jogo.alvo{box-shadow:inset 0 0 0 2px var(--gold)}
+.jogo.ruim,.jogo.ruim.alvo{box-shadow:inset 0 0 0 2px var(--bad);background:rgba(120,20,15,.35)}
+.poe{width:38px;min-height:54px;padding:0;border-radius:7px;background:transparent;color:var(--gold);border:2px dashed var(--gold);font-size:22px;flex:none;align-self:stretch}
+.novo{min-width:96px;display:grid;place-items:center;border-radius:12px;border:2px dashed rgba(255,255,255,.4);color:var(--muted);font-size:14px;padding:8px 12px;background:transparent;min-height:72px}
+.novo.alvo{border-color:var(--gold);color:var(--gold)}
+.vazia{color:var(--muted);font-size:15px;align-self:center}
+
+.card{--w:46px;width:var(--w);height:calc(var(--w)*1.42);border-radius:7px;background:var(--card);color:var(--blk);position:relative;flex:none;box-shadow:0 1px 0 rgba(0,0,0,.25),0 3px 6px rgba(0,0,0,.25);cursor:pointer;user-select:none;transition:transform .12s,box-shadow .12s;border:0;padding:0;min-height:0;font-weight:800;display:block}
+.card.v{color:var(--red)}
+.card .r{position:absolute;top:3px;left:5px;font-size:calc(var(--w)*.34);line-height:1}
+.card .s{position:absolute;bottom:3px;right:5px;font-size:calc(var(--w)*.5);line-height:1}
+.mesa .card{--w:38px}
+.card.sel{transform:translateY(-8px);box-shadow:0 0 0 3px var(--gold),0 8px 14px rgba(0,0,0,.35)}
+.card.novaC{outline:2px dashed #e3a800;outline-offset:-4px}
+.fantasma{position:fixed;left:0;top:0;pointer-events:none;z-index:10;display:flex;gap:3px;filter:drop-shadow(0 10px 14px rgba(0,0,0,.45))}
+.fantasma .card{transform:rotate(-4deg)}
+.card.arrastando{opacity:.3}
+.jogo.soltar,.jogo.ruim.soltar{box-shadow:inset 0 0 0 3px var(--ok);background:rgba(126,240,176,.15)}
+.novo.soltar{border-color:var(--ok);color:var(--ok)}
+.mao.soltar{outline:3px dashed var(--ok);outline-offset:4px;border-radius:10px}
+body.vezMinha #tMesa .card{touch-action:none}
+@keyframes balanca{0%,100%{transform:none}10%,50%,90%{transform:translateX(-14px) rotate(-1.5deg)}30%,70%{transform:translateX(14px) rotate(1.5deg)}}
+.wrap.balanca{animation:balanca .6s ease-in-out 2}
+#apressar{background:#ff8a3d;color:var(--blk);width:100%}
+.card.nova{box-shadow:0 0 0 3px var(--ok),0 6px 14px rgba(0,0,0,.35)}
+.card.nova::after{content:"nova";position:absolute;top:-9px;left:50%;transform:translateX(-50%);background:var(--ok);color:var(--blk);font-size:10px;font-weight:800;padding:1px 6px;border-radius:999px;line-height:1.4}
+.card.ult{box-shadow:0 0 0 2px var(--ok),0 3px 6px rgba(0,0,0,.25)}
+
+.painel{background:rgba(0,0,0,.28);border-radius:16px;padding:12px;margin-top:4px}
+.status{font-size:14px;color:var(--muted);min-height:1.4em;margin-bottom:8px}
+.status b.ok{color:var(--ok)}.status b.bad{color:var(--bad)}.status b.vez{color:var(--gold)}
+.mao{display:flex;flex-wrap:wrap;gap:6px;padding-top:10px;min-height:76px}
+.acoes{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}
+.acoes button{flex:1 1 auto}
+.ordem{display:flex;gap:6px;align-items:center;font-size:14px;color:var(--muted);justify-content:space-between;flex-wrap:wrap}
+.ordem button{min-height:36px;font-size:14px;padding:0 12px}
+.ordem button.on{background:var(--ink);color:var(--blk)}
+.msg{position:fixed;left:50%;bottom:calc(20px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);background:var(--blk);color:var(--ink);padding:10px 16px;border-radius:12px;font-size:15px;max-width:min(92vw,520px);box-shadow:0 6px 20px rgba(0,0,0,.4);z-index:5}
+@media (prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <!-- Entrada -->
+  <section class="tela" id="tEntrar">
+    <div class="leque" id="leque"></div>
+    <h1>Mexe</h1>
+    <label for="nome">Seu nome</label>
+    <input id="nome" maxlength="16" autocomplete="nickname" placeholder="Como aparece na mesa">
+    <button class="pri" id="criar">Criar sala</button>
+    <div class="ou">ou entre numa sala</div>
+    <div class="linha">
+      <input id="codigo" class="cod" maxlength="4" placeholder="CÓDIGO" autocomplete="off" aria-label="Código da sala">
+      <button id="entrar">Entrar</button>
+    </div>
+    <p class="modo" id="modo"></p>
+  </section>
+
+  <!-- Sala de espera -->
+  <section class="tela" id="tEspera" hidden>
+    <p class="nota">Código da sala</p>
+    <div class="codigo" id="espCodigo"></div>
+    <p class="nota">Mande o código ou o link para quem vai jogar.</p>
+    <button class="ghost" id="copiar">Copiar link da sala</button>
+    <h2>Na mesa</h2>
+    <div class="lista" id="espLista"></div>
+    <button class="pri" id="comecar">Começar partida</button>
+    <p class="nota" id="espNota"></p>
+    <button class="ghost" id="sair">Sair da sala</button>
+  </section>
+
+  <!-- Mesa -->
+  <section id="tMesa" hidden style="flex:1;flex-direction:column;display:flex">
+    <div class="topo">
+      <div class="jogadores" id="jogadores"></div>
+      <div class="monte" id="monte"></div>
+    </div>
+    <div class="ultima" id="ultima"></div>
+    <div class="mesa" id="mesa"></div>
+    <div class="painel">
+      <div class="status" id="status"></div>
+      <div class="ordem"><span id="suaMao">Sua mão</span><span><button class="ghost" id="ordNaipe">Por naipe</button> <button class="ghost" id="ordValor">Por valor</button></span></div>
+      <div class="mao" id="mao"></div>
+      <div id="controles">
+        <div class="acoes">
+          <button class="ghost" id="voltar" disabled>Voltar para a mão</button>
+          <button class="ghost" id="desfazer" disabled>Desfazer tudo</button>
+        </div>
+        <div class="acoes">
+          <button id="comprar">Comprar e passar</button>
+          <button class="pri" id="confirmar" disabled>Confirmar jogada</button>
+        </div>
+      </div>
+      <div class="acoes" id="pressa" hidden><button id="apressar">Apressar</button></div>
+    </div>
+  </section>
+
+  <!-- Fim -->
+  <section class="tela" id="tFim" hidden>
+    <div class="leque" id="leque2"></div>
+    <div class="grande" id="vencedor"></div>
+    <p>Ficou sem nenhuma carta na mão.</p>
+    <button class="pri" id="denovo">Jogar de novo</button>
+    <p class="nota" id="fimNota"></p>
+    <button class="ghost" id="sair2">Sair da sala</button>
+  </section>
+  <div class="msg" id="msg" hidden></div>
+</div>
+
+<script type="module">
+import { novaPartida, descer, comprar, ehJogoValido, ordenarMao, nomeCarta, NAIPES } from './mexe-engine.js';
+import { criarSync } from './sync.js';
+
+const $ = (id) => document.getElementById(id);
+const SIMB = { C: '♥', O: '♦', E: '♠', P: '♣' };
+const NV = { 1: 'A', 11: 'J', 12: 'Q', 13: 'K' };
+const rot = (v) => NV[v] ?? String(v);
+const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const guardar = (k, v) => { try { localStorage.setItem(k, v); } catch {} };
+const pegar = (k) => { try { return localStorage.getItem(k); } catch { return null; } };
+
+const sync = await criarSync();
+$('modo').textContent = sync.modo === 'online'
+  ? 'Online: cada um joga no seu celular.'
+  : 'Modo de teste local: sem Firebase configurado, só funciona entre abas deste aparelho.';
+
+// Identidade deste aparelho. No modo local cada aba é um jogador diferente.
+function meuId() {
+  const k = 'mexe-id';
+  let id = sessionStorage.getItem(k) || (sync.modo === 'online' ? pegar(k) : null);
+  if (!id) id = 'p' + Math.random().toString(36).slice(2, 10);
+  sessionStorage.setItem(k, id); if (sync.modo === 'online') guardar(k, id);
+  return id;
+}
+const EU = meuId();
+$('nome').value = pegar('mexe-nome') || '';
+
+let codigo = null, sala = null, pararObs = null;
+let trab = null, trabVersao = -1, sel = new Set(), ordem = pegar('mexe-ordem') || 'naipe';
+
+// ---------- Utilidades de cartas ----------
+function htmlCarta(c, extra = '', tag = 'button') {
+  const v = c.naipe === 'C' || c.naipe === 'O';
+  return `<${tag} class="card${v ? ' v' : ''}${extra}" data-id="${c.id}" aria-label="${nomeCarta(c)}"><span class="r">${rot(c.valor)}</span><span class="s">${SIMB[c.naipe]}</span></${tag}>`;
+}
+function cartaPorId(id) {
+  const p = sala.partida;
+  for (const c of p.mesa.flat()) if (c.id === id) return c;
+  for (const j of p.jogadores) for (const c of j.mao) if (c.id === id) return c;
+  return null;
+}
+function ordenarJogo(ids) {
+  const cs = ids.map(cartaPorId);
+  const altoAs = cs.some((c) => c.valor === 13) && !cs.some((c) => c.valor === 2);
+  const v = (c) => (c.valor === 1 && altoAs ? 14 : c.valor);
+  return [...cs].sort((a, b) => v(a) - v(b) || NAIPES.indexOf(a.naipe) - NAIPES.indexOf(b.naipe));
+}
+const leque = [7, 7, 7, 7].map((v, i) => htmlCarta({ id: 'x' + i, valor: v, naipe: NAIPES[i] }, '', 'span')).join('');
+$('leque').innerHTML = leque; $('leque2').innerHTML = leque;
+
+let msgT;
+function aviso(t) { const m = $('msg'); m.textContent = t; m.hidden = false; clearTimeout(msgT); msgT = setTimeout(() => (m.hidden = true), 3500); }
+
+// ---------- Telas ----------
+const TELAS = ['tEntrar', 'tEspera', 'tMesa', 'tFim'];
+function mostrar(id) { TELAS.forEach((t) => ($(t).hidden = t !== id)); }
+
+function render() {
+  if (!sala) { mostrar('tEntrar'); return; }
+  if (sala.status === 'espera') return renderEspera();
+  if (sala.status === 'jogo') return renderMesa();
+  if (sala.status === 'fim') return renderFim();
+}
+
+function renderEspera() {
+  mostrar('tEspera');
+  $('espCodigo').textContent = codigo;
+  $('espLista').innerHTML = sala.jogadores.map((j) =>
+    `<div class="pessoa"><span>${esc(j.nome)}${j.id === EU ? ' (você)' : ''}</span><span class="nota">${j.id === sala.host ? 'criou a sala' : ''}</span></div>`).join('');
+  const souHost = sala.host === EU;
+  $('comecar').hidden = !souHost;
+  $('comecar').disabled = sala.jogadores.length < 2;
+  $('espNota').textContent = souHost
+    ? (sala.jogadores.length < 2 ? 'Esperando pelo menos mais um jogador.' : 'Quando todos entrarem, comece. Quem joga primeiro é sorteado.')
+    : 'Esperando quem criou a sala começar a partida.';
+}
+
+function renderFim() {
+  mostrar('tFim');
+  const v = sala.partida.jogadores.find((j) => j.id === sala.partida.vencedor);
+  $('vencedor').textContent = v.id === EU ? 'Você venceu!' : `${v.nome} venceu!`;
+  $('denovo').hidden = sala.host !== EU;
+  $('fimNota').textContent = sala.host === EU ? '' : 'Esperando quem criou a sala começar outra partida.';
+}
+
+function euNaPartida() { return sala.partida.jogadores.find((j) => j.id === EU); }
+function minhaVez() { const p = sala.partida; return p.jogadores[p.vez].id === EU; }
+function idsMesaOriginal() { return sala.partida.mesa.map((j) => j.map((c) => c.id)); }
+function novosIds() { const o = new Set(sala.partida.mesa.flat().map((c) => c.id)); return trab.flat().filter((id) => !o.has(id)); }
+function mudou() { return JSON.stringify(trab) !== JSON.stringify(idsMesaOriginal()); }
+
+function renderMesa() {
+  mostrar('tMesa');
+  const p = sala.partida, eu = euNaPartida();
+  if (!eu) { mostrar('tEspera'); $('espNota').textContent = 'Uma partida já está em andamento nesta sala.'; return; }
+  // Nova versão da mesa: recomeça o rascunho da jogada.
+  if (trabVersao !== sala.versao) { trab = idsMesaOriginal(); trabVersao = sala.versao; sel.clear(); }
+  const vez = minhaVez();
+  document.body.classList.toggle('vezMinha', vez);
+  const novos = new Set(vez ? novosIds() : []);
+  const temSel = vez && [...sel].length > 0;
+  const naMesaAgora = new Set(trab.flat());
+  const soMesa = temSel && [...sel].every((id) => naMesaAgora.has(id) && !novos.has(id));
+
+  $('jogadores').innerHTML = p.jogadores.map((j, i) => {
+    const n = j.id === EU ? j.mao.length - novos.size : j.mao.length;
+    return `<span class="jog${i === p.vez ? ' vez' : ''}${j.id === EU ? ' eu' : ''}">${esc(j.id === EU ? 'Você' : j.nome)} · ${n}</span>`;
+  }).join('');
+  $('monte').textContent = `Monte: ${p.monte.length}`;
+  $('ultima').textContent = sala.ultima || '';
+
+  const ultimas = new Set(sala.ultimasCartas || []);
+  const jogos = trab.map((ids, gi) => {
+    const cs = ordenarJogo(ids);
+    const ruim = !ehJogoValido(cs);
+    const cartas = cs.map((c) => htmlCarta(c, (sel.has(c.id) ? ' sel' : '') + (novos.has(c.id) ? ' novaC' : '') + (!vez && ultimas.has(c.id) ? ' ult' : ''))).join('');
+    return `<div class="jogo${ruim ? ' ruim' : ''}${temSel ? ' alvo' : ''}" data-g="${gi}">${cartas}${temSel ? '<button class="poe" aria-label="Colocar as cartas selecionadas neste jogo">＋</button>' : ''}</div>`;
+  });
+  $('mesa').innerHTML = jogos.join('') +
+    (vez ? `<button class="novo${temSel ? ' alvo' : ''}" id="novoJogo">${!temSel ? '+ Jogo novo' : soMesa ? 'Separar em jogo novo' : 'Criar jogo novo aqui'}</button>` : '') +
+    (jogos.length ? '' : `<span class="vazia">${vez ? 'Mesa vazia. Arraste 3 cartas da mão para cá.' : 'Mesa vazia.'}</span>`);
+
+  const naMesa = new Set(trab.flat());
+  const mao = ordenarMao(eu.mao.filter((c) => !naMesa.has(c.id)), ordem);
+  const minhaNova = (sala.novaCarta || {})[EU];
+  $('mao').innerHTML = mao.map((c) => htmlCarta(c, (sel.has(c.id) ? ' sel' : '') + (c.id === minhaNova ? ' nova' : ''))).join('');
+  $('suaMao').textContent = `Sua mão · ${mao.length} carta${mao.length === 1 ? '' : 's'}`;
+  $('ordNaipe').classList.toggle('on', ordem === 'naipe');
+  $('ordValor').classList.toggle('on', ordem === 'valor');
+
+  $('controles').hidden = !vez;
+  $('pressa').hidden = vez;
+  if (!vez) {
+    const da = p.jogadores[p.vez];
+    const mexendo = sala.mexendo === sala.versao;
+    const votos = sala.pressa && sala.pressa.versao === sala.versao ? (sala.pressa.votos || []) : [];
+    const precisa = votosNecessarios(p.jogadores.length);
+    const jaVotei = votos.includes(EU);
+    const contagem = votos.length ? ` · ${votos.length} de ${precisa}` : '';
+    $('apressar').disabled = jaVotei || mexendo;
+    $('apressar').textContent = mexendo ? `${da.nome} está mexendo nas cartas` : jaVotei ? `Você pediu pressa${contagem}` : `Apressar ${da.nome}${contagem}`;
+    $('status').innerHTML = `Vez de <b class="vez">${esc(da.nome)}</b>. ` + (mexendo ? 'Está mexendo nas cartas.' : 'A mesa atualiza quando a jogada for confirmada.');
+    return;
+  }
+  const n = novos.size;
+  const ruins = trab.filter((ids) => !ehJogoValido(ids.map(cartaPorId))).length;
+  let st;
+  if (!mudou()) st = temSel
+    ? (soMesa ? 'Toque em “Separar em jogo novo” para tirar essas cartas do jogo, ou no ＋ de outro jogo para levá-las para lá.' : 'Toque no ＋ de um jogo para levar as cartas selecionadas, ou crie um jogo novo.')
+    : '<b class="vez">Sua vez.</b> Arraste as cartas para onde quiser, ou toque para selecionar. Desça 1 ou 3, ou compre e passe.';
+  else if (temSel) st = soMesa ? 'Toque em “Separar em jogo novo” ou no ＋ de outro jogo.' : 'Toque no ＋ de um jogo para levar as cartas selecionadas, ou crie um jogo novo.';
+  else {
+    const okN = n === 1 || n === 3;
+    st = `Cartas da mão na mesa: <b class="${okN ? 'ok' : 'bad'}">${n}</b> (precisa ser 1 ou 3)` +
+      (ruins ? ` · <b class="bad">${ruins} jogo${ruins > 1 ? 's' : ''} inválido${ruins > 1 ? 's' : ''}</b>` : ' · <b class="ok">mesa válida</b>');
+  }
+  $('status').innerHTML = st;
+  $('confirmar').disabled = !(mudou() && (n === 1 || n === 3) && ruins === 0);
+  $('comprar').disabled = mudou();
+  $('desfazer').disabled = !mudou() && !sel.size;
+  $('voltar').disabled = ![...sel].some((id) => novos.has(id));
+}
+
+// ---------- Sala ----------
+function gerarCodigo() { const L = 'ABCDEFGHJKLMNPQRSTUVWXYZ'; return Array.from({ length: 4 }, () => L[Math.floor(Math.random() * L.length)]).join(''); }
+function lerNome() {
+  const n = $('nome').value.trim();
+  if (!n) { aviso('Digite seu nome primeiro.'); $('nome').focus(); return null; }
+  guardar('mexe-nome', n); return n;
+}
+
+function abrirSala(c) {
+  pararObs?.();
+  codigo = c; guardar('mexe-sala', c);
+  history.replaceState(null, '', '?sala=' + c);
+  pararObs = sync.observar(c, (s) => {
+    sala = s; conferirBalanco(s);
+    if (!s) { codigo = null; aviso('Essa sala não existe mais.'); history.replaceState(null, '', location.pathname); }
+    render();
+  });
+}
+
+$('criar').onclick = async () => {
+  const nome = lerNome(); if (!nome) return;
+  const c = gerarCodigo();
+  const r = await sync.transacao(c, (atual) => atual ? undefined : {
+    codigo: c, host: EU, status: 'espera', jogadores: [{ id: EU, nome }], partida: null, ultima: '', ultimasCartas: [], versao: 0, criada: Date.now(),
+  });
+  if (!r.ok) { aviso('Tente de novo.'); return; }
+  abrirSala(c);
+};
+
+async function entrar(c) {
+  const nome = lerNome(); if (!nome) return;
+  if (!/^[A-Z]{4}$/.test(c)) { aviso('O código tem 4 letras.'); return; }
+  let motivo = '';
+  const r = await sync.transacao(c, (atual) => {
+    if (!atual) { motivo = 'Sala não encontrada. Confira o código.'; return; }
+    const ja = atual.jogadores.find((j) => j.id === EU);
+    if (ja) return ja.nome === nome ? undefined : { ...atual, jogadores: atual.jogadores.map((j) => j.id === EU ? { ...j, nome } : j) };
+    if (atual.status !== 'espera') { motivo = 'A partida já começou nessa sala.'; return; }
+    if (atual.jogadores.length >= 8) { motivo = 'A sala está cheia.'; return; }
+    return { ...atual, jogadores: [...atual.jogadores, { id: EU, nome }] };
+  });
+  if (!r.ok && motivo) { aviso(motivo); return; }
+  abrirSala(c);
+}
+$('entrar').onclick = () => entrar($('codigo').value.trim().toUpperCase());
+$('codigo').addEventListener('keydown', (e) => { if (e.key === 'Enter') $('entrar').click(); });
+
+async function sair() {
+  const c = codigo;
+  pararObs?.(); pararObs = null; sala = null; codigo = null;
+  guardar('mexe-sala', ''); history.replaceState(null, '', location.pathname);
+  if (c) await sync.transacao(c, (atual) => {
+    if (!atual || atual.status !== 'espera') return;
+    const js = atual.jogadores.filter((j) => j.id !== EU);
+    if (js.length === atual.jogadores.length) return;
+    return { ...atual, jogadores: js, host: atual.host === EU ? (js[0]?.id ?? null) : atual.host };
+  });
+  render();
+}
+$('sair').onclick = sair; $('sair2').onclick = sair;
+
+$('copiar').onclick = async () => {
+  const link = location.origin + location.pathname + '?sala=' + codigo;
+  try { await navigator.clipboard.writeText(link); aviso('Link copiado. Cole no WhatsApp.'); }
+  catch { aviso(link); }
+};
+
+function iniciarPartida(atual) {
+  const partida = novaPartida(atual.jogadores);
+  const primeiro = partida.jogadores[partida.vez].nome;
+  return { ...atual, status: 'jogo', partida, ultima: `Sorteado para começar: ${primeiro}.`, ultimasCartas: [], versao: (atual.versao || 0) + 1 };
+}
+$('comecar').onclick = () => sync.transacao(codigo, (a) => (a && a.host === EU && a.status === 'espera' && a.jogadores.length >= 2 ? iniciarPartida(a) : undefined));
+$('denovo').onclick = () => sync.transacao(codigo, (a) => (a && a.host === EU && a.status === 'fim' ? iniciarPartida(a) : undefined));
+
+// ---------- Jogadas ----------
+async function jogar(acao) {
+  const versao = sala.versao;
+  let erro = '';
+  const r = await sync.transacao(codigo, (a) => {
+    if (!a || a.versao !== versao || a.status !== 'jogo') { erro = 'A mesa mudou. Confira e tente de novo.'; return; }
+    const eu = a.partida.jogadores[a.partida.vez];
+    const res = acao(a.partida, eu);
+    if (!res.ok) { erro = res.erro; return; }
+    const novaCarta = { ...(a.novaCarta || {}) };
+    delete novaCarta[eu.id];
+    if (res.novaId) novaCarta[eu.id] = res.novaId;
+    return {
+      ...a, partida: res.partida, versao: versao + 1, ultima: res.texto, ultimasCartas: res.cartas || [], novaCarta,
+      status: res.partida.vencedor ? 'fim' : 'jogo',
+    };
+  });
+  if (!r.ok && erro) aviso(erro);
+}
+
+$('confirmar').onclick = () => {
+  const mesa = trab;
+  jogar((p, eu) => {
+    const r = descer(p, EU, mesa);
+    if (!r.ok) return r;
+    const orig = new Set(p.mesa.flat().map((c) => c.id));
+    return { ok: true, partida: r.estado, texto: `${eu.nome} desceu ${r.descidas} carta${r.descidas > 1 ? 's' : ''}.`, cartas: mesa.flat().filter((id) => !orig.has(id)) };
+  });
+};
+$('comprar').onclick = async () => {
+  let comprada = null;
+  await jogar((p, eu) => {
+    const r = comprar(p, EU);
+    if (!r.ok) return r;
+    comprada = r.carta;
+    return { ok: true, partida: r.estado, novaId: r.carta?.id, texto: r.carta ? `${eu.nome} não desceu e comprou uma carta.` : `${eu.nome} não desceu; o monte acabou.` };
+  });
+  if (comprada) aviso(`Você comprou: ${nomeCarta(comprada)}.`);
+};
+
+
+// ---------- Arrastar cartas ----------
+let arr = null, suprimirClique = false;
+function moverIds(ids, destino) {
+  const s = new Set(ids);
+  trab = trab.map((j) => j.filter((id) => !s.has(id)));
+  if (destino >= 0 && trab[destino]) trab[destino].push(...ids); else trab.push(ids);
+  trab = trab.filter((j) => j.length);
+  sel.clear(); render(); avisarMexendo();
+}
+function voltarIds(ids) {
+  const novos = new Set(novosIds());
+  const volta = ids.filter((id) => novos.has(id));
+  if (ids.some((id) => !novos.has(id) && trab.flat().includes(id))) aviso('Cartas que já estavam na mesa não podem voltar para a mão.');
+  trab = trab.map((j) => j.filter((id) => !volta.includes(id))).filter((j) => j.length);
+  sel.clear(); render(); avisarMexendo();
+}
+function alvoEm(x, y) {
+  const el = document.elementFromPoint(x, y); if (!el) return null;
+  const j = el.closest('#mesa .jogo'); if (j) return { tipo: 'jogo', g: +j.dataset.g, el: j };
+  if (el.closest('#novoJogo, #mesa')) return { tipo: 'novo', el: $('novoJogo') };
+  if (el.closest('.painel')) return { tipo: 'mao', el: $('mao') };
+  return null;
+}
+document.addEventListener('pointerdown', (e) => {
+  if (!sala || sala.status !== 'jogo' || !minhaVez() || e.button > 0) return;
+  const card = e.target.closest('#tMesa .card'); if (!card) return;
+  arr = { id: card.dataset.id, x: e.clientX, y: e.clientY, ativo: false };
+});
+document.addEventListener('pointermove', (e) => {
+  if (!arr) return;
+  if (!arr.ativo) {
+    if (Math.hypot(e.clientX - arr.x, e.clientY - arr.y) < 8) return;
+    arr.ativo = true;
+    arr.ids = sel.has(arr.id) ? [...sel] : [arr.id];
+    const g = document.createElement('div'); g.className = 'fantasma';
+    g.innerHTML = arr.ids.map((id) => htmlCarta(cartaPorId(id), '', 'span')).join('');
+    document.body.appendChild(g); arr.g = g;
+    document.querySelectorAll('#tMesa .card').forEach((c) => { if (arr.ids.includes(c.dataset.id)) c.classList.add('arrastando'); });
+  }
+  e.preventDefault();
+  arr.g.style.transform = `translate(${e.clientX - 22}px, ${e.clientY - 40}px)`;
+  const alvo = alvoEm(e.clientX, e.clientY);
+  document.querySelectorAll('.soltar').forEach((x) => x.classList.remove('soltar'));
+  alvo?.el?.classList.add('soltar');
+}, { passive: false });
+function fimArrasto(e) {
+  if (!arr) return;
+  const a = arr; arr = null;
+  if (!a.ativo) return;
+  suprimirClique = true; setTimeout(() => (suprimirClique = false), 80);
+  a.g.remove();
+  const alvo = e.type === 'pointerup' ? alvoEm(e.clientX, e.clientY) : null;
+  if (!alvo) { render(); return; }
+  if (alvo.tipo === 'jogo') moverIds(a.ids, alvo.g);
+  else if (alvo.tipo === 'novo') moverIds(a.ids, -1);
+  else voltarIds(a.ids);
+}
+document.addEventListener('pointerup', fimArrasto);
+document.addEventListener('pointercancel', fimArrasto);
+
+// ---------- Mexer nas cartas (rascunho local até confirmar) ----------
+function moverSelecionadas(destino) {
+  avisarMexendo();
+  const ids = [...sel];
+  trab = trab.map((j) => j.filter((id) => !sel.has(id)));
+  if (destino >= 0) trab[destino].push(...ids); else trab.push(ids);
+  trab = trab.filter((j) => j.length);
+  sel.clear(); render();
+}
+document.addEventListener('click', (e) => {
+  if (suprimirClique || !sala || sala.status !== 'jogo' || !minhaVez()) return;
+  const t = e.target;
+  if (t.closest('#novoJogo')) { if (sel.size) moverSelecionadas(-1); else aviso('Primeiro selecione as cartas.'); return; }
+  const poe = t.closest('.poe');
+  if (poe) { moverSelecionadas(+poe.closest('.jogo').dataset.g); return; }
+  const card = t.closest('#tMesa .card');
+  if (card) { const id = card.dataset.id; sel.has(id) ? sel.delete(id) : sel.add(id); render(); }
+});
+$('desfazer').onclick = () => { trab = idsMesaOriginal(); sel.clear(); render(); aviso('A mesa voltou a ficar como estava no início da vez.'); };
+$('voltar').onclick = () => {
+  avisarMexendo();
+  const novos = new Set(novosIds());
+  const volta = [...sel].filter((id) => novos.has(id));
+  if ([...sel].some((id) => !novos.has(id) && trab.flat().includes(id))) aviso('Cartas que já estavam na mesa não podem voltar para a mão.');
+  trab = trab.map((j) => j.filter((id) => !volta.includes(id))).filter((j) => j.length);
+  sel.clear(); render();
+};
+$('ordNaipe').onclick = () => { ordem = 'naipe'; guardar('mexe-ordem', ordem); render(); };
+$('ordValor').onclick = () => { ordem = 'valor'; guardar('mexe-ordem', ordem); render(); };
+
+
+// ---------- Apressar quem está jogando ----------
+function votosNecessarios(n) { return Math.max(1, Math.min(Math.floor(n / 2) + 1, n - 1)); }
+function votoPressa(a, quem) {
+  if (!a || a.status !== 'jogo') return;
+  const p = a.partida, alvo = p.jogadores[p.vez];
+  if (alvo.id === quem || a.mexendo === a.versao) return;
+  const votos = a.pressa && a.pressa.versao === a.versao ? [...(a.pressa.votos || [])] : [];
+  if (votos.includes(quem)) return;
+  votos.push(quem);
+  if (votos.length >= votosNecessarios(p.jogadores.length)) {
+    return { ...a, pressa: { versao: a.versao, votos: [] }, balancar: { versao: a.versao, alvo: alvo.id, n: ((a.balancar && a.balancar.n) || 0) + 1 } };
+  }
+  return { ...a, pressa: { versao: a.versao, votos } };
+}
+$('apressar').onclick = () => sync.transacao(codigo, (a) => votoPressa(a, EU));
+function avisarMexendo() {
+  if (!sala || sala.mexendo === sala.versao) return;
+  const v = sala.versao;
+  sync.transacao(codigo, (a) => (a && a.versao === v && a.mexendo !== v ? { ...a, mexendo: v } : undefined));
+}
+let ultimoBalanco = null;
+function conferirBalanco(s) {
+  const b = s && s.balancar;
+  const n = b ? b.n : 0;
+  if (ultimoBalanco === null || !b) { ultimoBalanco = n; return; }
+  if (n === ultimoBalanco) return;
+  ultimoBalanco = n;
+  if (b.versao !== s.versao) return;
+  if (b.alvo === EU) {
+    const w = document.querySelector('.wrap');
+    w.classList.remove('balanca'); void w.offsetWidth; w.classList.add('balanca');
+    try { navigator.vibrate?.([250, 120, 250]); } catch {}
+    aviso('A mesa está pedindo pressa! Faça sua jogada.');
+  } else {
+    const quem = s.partida.jogadores.find((j) => j.id === b.alvo);
+    if (quem) aviso(`${quem.nome} recebeu o pedido de pressa.`);
+  }
+}
+
+// ---------- Início ----------
+const doLink = new URLSearchParams(location.search).get('sala');
+if (doLink) $('codigo').value = doLink.toUpperCase();
+const ultimaSala = doLink || pegar('mexe-sala');
+if (ultimaSala && $('nome').value) {
+  // Volta para a sala em que já estava (ex.: recarregou a página).
+  sync.ler(ultimaSala.toUpperCase()).then((s) => {
+    if (s && s.jogadores.some((j) => j.id === EU)) abrirSala(ultimaSala.toUpperCase());
+    else render();
+  });
+} else render();
+
+if ('serviceWorker' in navigator && location.protocol === 'https:') navigator.serviceWorker.register('sw.js').catch(() => {});
+</script>
+</body>
+</html>
