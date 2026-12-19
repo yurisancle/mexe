@@ -194,10 +194,29 @@ const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&
 const guardar = (k, v) => { try { localStorage.setItem(k, v); } catch {} };
 const pegar = (k) => { try { return localStorage.getItem(k); } catch { return null; } };
 
-const sync = await criarSync();
-$('modo').textContent = sync.modo === 'online'
-  ? 'Online: cada um joga no seu celular. · v0.10'
-  : 'Modo de teste local: sem Firebase configurado, só funciona entre abas deste aparelho. · v0.10';
+const syncReal = await criarSync();
+let sync = syncReal;
+// Sala de teste (código TEST): roda só neste aparelho, com Mãe e Irmã simuladas.
+const CODIGO_TESTE = 'TEST';
+function criarMemoria() {
+  const salas = new Map(), ouvs = new Map();
+  const copia = (x) => (x ? JSON.parse(JSON.stringify(x)) : null);
+  return {
+    modo: 'teste',
+    observar(c, cb) { (ouvs.get(c) || ouvs.set(c, []).get(c)).push(cb); setTimeout(() => cb(copia(salas.get(c))), 0); return () => ouvs.set(c, (ouvs.get(c) || []).filter((x) => x !== cb)); },
+    async ler(c) { return copia(salas.get(c)); },
+    async transacao(c, fn) {
+      const n = fn(copia(salas.get(c)));
+      if (n === undefined) return { ok: false, sala: copia(salas.get(c)) };
+      salas.set(c, copia(n));
+      (ouvs.get(c) || []).forEach((cb) => setTimeout(() => cb(copia(n)), 0));
+      return { ok: true, sala: copia(n) };
+    },
+  };
+}
+$('modo').textContent = (sync.modo === 'online'
+  ? 'Online: cada um joga no seu celular. · v0.11'
+  : 'Modo de teste local: sem Firebase configurado, só funciona entre abas deste aparelho. · v0.11') + ' Para testar sozinho, entre com o código TEST.';
 
 // Identidade deste aparelho. No modo local cada aba é um jogador diferente.
 function meuId() {
@@ -250,12 +269,13 @@ function render() {
 function renderEspera() {
   mostrar('tEspera');
   $('espCodigo').textContent = codigo;
+  $('copiar').hidden = sync.modo === 'teste';
   $('espLista').innerHTML = sala.jogadores.map((j) =>
     `<div class="pessoa"><span>${esc(j.nome)}${j.id === EU ? ' (você)' : ''}</span><span class="nota">${j.id === sala.host ? 'criou a sala' : ''}</span></div>`).join('');
   const souHost = sala.host === EU;
   $('comecar').hidden = !souHost;
   $('comecar').disabled = sala.jogadores.length < 2;
-  const fimAviso = /acabou\.$/.test(sala.ultima || '') ? sala.ultima + ' ' : '';
+  const fimAviso = (sync.modo === 'teste' ? 'Sala de teste: Mãe e Irmã são simuladas e jogam sozinhas. ' : '') + (/acabou\.$/.test(sala.ultima || '') ? sala.ultima + ' ' : '');
   $('espNota').textContent = fimAviso + (souHost
     ? (sala.jogadores.length < 2 ? 'Esperando pelo menos mais um jogador.' : 'Quando todos entrarem, comece. Quem joga primeiro é sorteado.')
     : 'Esperando quem criou a sala começar a partida.');
@@ -357,10 +377,10 @@ function lerNome() {
 
 function abrirSala(c) {
   pararObs?.();
-  codigo = c; guardar('mexe-sala', c);
-  history.replaceState(null, '', '?sala=' + c);
+  codigo = c;
+  if (sync.modo !== 'teste') { guardar('mexe-sala', c); history.replaceState(null, '', '?sala=' + c); }
   pararObs = sync.observar(c, (s) => {
-    sala = s; conferirBalanco(s);
+    sala = s; conferirBalanco(s); if (sync.modo === 'teste') { vigiarBots(s); vigiarPressa(s); }
     if (!s) { codigo = null; aviso('Essa sala não existe mais.'); history.replaceState(null, '', location.pathname); }
     render();
   });
@@ -379,6 +399,12 @@ $('criar').onclick = async () => {
 async function entrar(c) {
   const nome = lerNome(); if (!nome) return;
   if (!/^[A-Z]{4}$/.test(c)) { aviso('O código tem 4 letras.'); return; }
+  if (c === CODIGO_TESTE) {
+    sync = criarMemoria();
+    await sync.transacao(c, () => ({ codigo: c, host: EU, status: 'espera', jogadores: [{ id: EU, nome }], partida: null, ultima: '', ultimasCartas: [], versao: 0, criada: Date.now() }));
+    abrirSala(c);
+    return;
+  }
   let motivo = '';
   const r = await sync.transacao(c, (atual) => {
     motivo = '';
@@ -400,6 +426,7 @@ async function sair() {
   pararObs?.(); pararObs = null; sala = null; codigo = null;
   guardar('mexe-sala', ''); history.replaceState(null, '', location.pathname);
   if (c) await sync.transacao(c, (atual) => removerJogador(atual, EU));
+  if (sync.modo === 'teste') { sync = syncReal; clearTimeout(timerPressa); }
   render();
 }
 // Tira um jogador da sala. No meio da partida, as cartas dele voltam para o
@@ -594,7 +621,61 @@ function votoPressa(a, quem) {
   }
   return { ...a, pressa: { versao: a.versao, votos } };
 }
-$('apressar').onclick = () => sync.transacao(codigo, (a) => votoPressa(a, EU));
+$('apressar').onclick = async () => {
+  await sync.transacao(codigo, (a) => votoPressa(a, EU));
+  if (sync.modo !== 'teste') return;
+  setTimeout(() => {
+    const a = sala; if (!a || a.status !== 'jogo') return;
+    const outra = BOTS.find((b) => b.id !== a.partida.jogadores[a.partida.vez].id);
+    if (outra) sync.transacao(codigo, (x) => votoPressa(x, outra.id));
+  }, 700);
+};
+// ---------- Jogadoras simuladas (só na sala de teste) ----------
+const BOTS = [{ id: 'b1', nome: 'Mãe' }, { id: 'b2', nome: 'Irmã' }];
+const ehBot = (id) => BOTS.some((b) => b.id === id);
+let botOcupado = false, timerPressa = null;
+function jogadaDoBot(p) {
+  const eu = p.jogadores[p.vez]; const mao = eu.mao; const mesa = p.mesa.map((j) => j.map((c) => c.id));
+  for (let i = 0; i < mao.length; i++) for (let j = i + 1; j < mao.length; j++) for (let k = j + 1; k < mao.length; k++) {
+    const r = descer(p, eu.id, [...mesa, [mao[i].id, mao[j].id, mao[k].id]]); if (r.ok) return { r, cartas: [mao[i].id, mao[j].id, mao[k].id] };
+  }
+  for (const c of mao) for (let g = 0; g < mesa.length; g++) {
+    const nova = mesa.map((x, gi) => (gi === g ? [...x, c.id] : x)); const r = descer(p, eu.id, nova); if (r.ok) return { r, cartas: [c.id] };
+  }
+  return null;
+}
+function vigiarBots(s) {
+  if (!s || botOcupado || sync.modo !== 'teste') return;
+  if (s.status === 'espera' && s.host === EU && !s.jogadores.some((j) => ehBot(j.id))) {
+    botOcupado = true;
+    BOTS.forEach((b, i) => setTimeout(() => {
+      sync.transacao(codigo, (a) => (a && a.status === 'espera' && !a.jogadores.some((j) => j.id === b.id) ? { ...a, jogadores: [...a.jogadores, b] } : undefined));
+      if (i === BOTS.length - 1) botOcupado = false;
+    }, 700 * (i + 1)));
+    return;
+  }
+  if (s.status !== 'jogo') return;
+  const p = s.partida; const da = p.jogadores[p.vez]; if (!ehBot(da.id)) return;
+  botOcupado = true;
+  setTimeout(() => {
+    if (sync.modo !== 'teste') { botOcupado = false; return; }
+    sync.transacao(codigo, (a) => {
+      if (!a || a.versao !== s.versao || a.status !== 'jogo') return;
+      const pa = a.partida; const quem = pa.jogadores[pa.vez];
+      const d = jogadaDoBot(pa);
+      if (d) return { ...a, partida: d.r.estado, versao: a.versao + 1, ultima: `${quem.nome} desceu ${d.r.descidas} carta${d.r.descidas > 1 ? 's' : ''}.`, ultimasCartas: d.cartas, status: d.r.estado.vencedor ? 'fim' : 'jogo' };
+      const r = comprar(pa, quem.id);
+      return { ...a, partida: r.estado, versao: a.versao + 1, ultima: r.carta ? `${quem.nome} não desceu e comprou uma carta.` : `${quem.nome} não desceu; o monte acabou.`, ultimasCartas: [], status: 'jogo' };
+    }).finally(() => { botOcupado = false; vigiarBots(sala); });
+  }, 4000);
+}
+// Se você ficar parado 15 s na sua vez, as simuladas pedem pressa.
+function vigiarPressa(s) {
+  clearTimeout(timerPressa);
+  if (!s || s.status !== 'jogo' || s.partida.jogadores[s.partida.vez].id !== EU || s.mexendo === s.versao) return;
+  const v = s.versao;
+  timerPressa = setTimeout(() => BOTS.forEach((b, i) => setTimeout(() => sync.transacao(codigo, (a) => (a && a.versao === v ? votoPressa(a, b.id) : undefined)), i * 600)), 15000);
+}
 function avisarMexendo() {
   if (!sala || sala.mexendo === sala.versao) return;
   const v = sala.versao;
