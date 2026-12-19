@@ -77,6 +77,19 @@ body.vezMinha #tMesa .card{touch-action:none}
 @keyframes balanca{0%,100%{transform:none}10%,50%,90%{transform:translateX(-14px) rotate(-1.5deg)}30%,70%{transform:translateX(14px) rotate(1.5deg)}}
 .wrap.balanca{animation:balanca .6s ease-in-out 2}
 #apressar{background:#ff8a3d;color:var(--blk);width:100%}
+.barra{position:fixed;left:0;right:0;bottom:0;z-index:8;max-width:760px;margin:0 auto;padding:10px max(4vw,16px,env(safe-area-inset-right,0px)) calc(10px + env(safe-area-inset-bottom,0px)) max(4vw,16px,env(safe-area-inset-left,0px));background:rgba(5,30,21,.92);backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);border-radius:18px 18px 0 0;box-shadow:0 -8px 24px rgba(0,0,0,.35)}
+.barra .status{margin-bottom:8px}
+.barra .acoes{margin-top:0;flex-wrap:nowrap}
+.barra .acoes button{flex:1 1 0;padding:0 8px;white-space:nowrap}
+.barra #confirmar{flex:1.4 1 0}
+#tMesa{padding-bottom:var(--barra-h,140px)}
+.monteBtn{position:relative;width:58px;height:94px;min-height:0;padding:0;background:transparent;border-radius:9px;flex:none;align-self:center;margin-right:4px}
+.monteBtn .verso{position:absolute;left:0;top:0;width:48px;height:68px;border-radius:7px;background:repeating-linear-gradient(45deg,#a3201c 0 5px,#c8342e 5px 10px);border:3px solid #fffdf8;box-shadow:0 2px 4px rgba(0,0,0,.35)}
+.monteBtn .verso:nth-child(2){left:4px;top:4px}.monteBtn .verso:nth-child(3){left:8px;top:8px}
+.monteBtn b{position:absolute;left:32px;top:32px;transform:translate(-50%,-50%);width:30px;height:30px;border-radius:50%;background:var(--gold);color:var(--blk);font-size:22px;line-height:30px;font-weight:800;box-shadow:0 2px 6px rgba(0,0,0,.4)}
+.monteBtn small{position:absolute;left:0;right:-6px;bottom:0;font-size:12px;color:var(--muted);font-weight:600;text-align:center}
+.monteBtn.off b{display:none}.monteBtn.off{cursor:default}
+.monteBtn.bloq b{background:#8a9b92}
 .sairBtn{min-height:36px;font-size:14px;padding:0 12px}
 .topo .linha>*{flex:none}
 .dlg{position:fixed;inset:0;background:rgba(0,0,0,.6);display:grid;place-items:center;z-index:20;padding:16px}
@@ -96,7 +109,7 @@ body.vezMinha #tMesa .card{touch-action:none}
 .ordem{display:flex;gap:6px;align-items:center;font-size:14px;color:var(--muted);justify-content:space-between;flex-wrap:wrap}
 .ordem button{min-height:36px;font-size:14px;padding:0 12px}
 .ordem button.on{background:var(--ink);color:var(--blk)}
-.msg{position:fixed;left:50%;bottom:calc(20px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);background:var(--blk);color:var(--ink);padding:10px 16px;border-radius:12px;font-size:15px;max-width:min(92vw,520px);box-shadow:0 6px 20px rgba(0,0,0,.4);z-index:5}
+.msg{position:fixed;left:50%;bottom:calc(var(--barra-h,20px) + 6px + env(safe-area-inset-bottom,0px));z-index:9;transform:translateX(-50%);background:var(--blk);color:var(--ink);padding:10px 16px;border-radius:12px;font-size:15px;max-width:min(92vw,520px);box-shadow:0 6px 20px rgba(0,0,0,.4);z-index:5}
 @media (prefers-reduced-motion:reduce){*{transition:none!important}}
 </style>
 </head>
@@ -134,23 +147,20 @@ body.vezMinha #tMesa .card{touch-action:none}
   <section id="tMesa" hidden style="flex:1;flex-direction:column;display:flex">
     <div class="topo">
       <div class="jogadores" id="jogadores"></div>
-      <div class="linha" style="flex:none;align-items:center;gap:10px"><div class="monte" id="monte"></div><button class="ghost sairBtn" id="sairMesa">Sair</button></div>
+      <button class="ghost sairBtn" id="sairMesa">Sair</button>
     </div>
     <div class="ultima" id="ultima"></div>
     <div class="mesa" id="mesa"></div>
     <div class="painel">
-      <div class="status" id="status"></div>
       <div class="ordem"><span id="suaMao">Sua mão</span><span><button class="ghost" id="ordNaipe">Por naipe</button> <button class="ghost" id="ordValor">Por valor</button></span></div>
       <div class="mao" id="mao"></div>
-      <div id="controles">
-        <div class="acoes">
-          <button class="ghost" id="voltar" disabled>Voltar para a mão</button>
-          <button class="ghost" id="desfazer" disabled>Desfazer tudo</button>
-        </div>
-        <div class="acoes">
-          <button id="comprar">Comprar e passar</button>
-          <button class="pri" id="confirmar" disabled>Confirmar jogada</button>
-        </div>
+    </div>
+    <div class="barra" id="barra">
+      <div class="status" id="status"></div>
+      <div class="acoes" id="controles">
+        <button class="ghost" id="voltar" disabled>Voltar à mão</button>
+        <button class="ghost" id="desfazer" disabled>Desfazer</button>
+        <button class="pri" id="confirmar" disabled>Confirmar</button>
       </div>
       <div class="acoes" id="pressa" hidden><button id="apressar">Apressar</button></div>
     </div>
@@ -186,8 +196,8 @@ const pegar = (k) => { try { return localStorage.getItem(k); } catch { return nu
 
 const sync = await criarSync();
 $('modo').textContent = sync.modo === 'online'
-  ? 'Online: cada um joga no seu celular. · v0.9'
-  : 'Modo de teste local: sem Firebase configurado, só funciona entre abas deste aparelho. · v0.9';
+  ? 'Online: cada um joga no seu celular. · v0.10'
+  : 'Modo de teste local: sem Firebase configurado, só funciona entre abas deste aparelho. · v0.10';
 
 // Identidade deste aparelho. No modo local cada aba é um jogador diferente.
 function meuId() {
@@ -282,7 +292,6 @@ function renderMesa() {
     const n = j.id === EU ? j.mao.length - novos.size : j.mao.length;
     return `<span class="jog${i === p.vez ? ' vez' : ''}${j.id === EU ? ' eu' : ''}">${esc(j.id === EU ? 'Você' : j.nome)} · ${n}</span>`;
   }).join('');
-  $('monte').textContent = `Monte: ${p.monte.length}`;
   $('ultima').textContent = sala.ultima || '';
 
   const ultimas = new Set(sala.ultimasCartas || []);
@@ -292,7 +301,9 @@ function renderMesa() {
     const cartas = cs.map((c) => htmlCarta(c, (sel.has(c.id) ? ' sel' : '') + (novos.has(c.id) ? ' novaC' : '') + (!vez && ultimas.has(c.id) ? ' ult' : ''))).join('');
     return `<div class="jogo${ruim ? ' ruim' : ''}${temSel ? ' alvo' : ''}" data-g="${gi}">${cartas}${temSel ? '<button class="poe" aria-label="Colocar as cartas selecionadas neste jogo">＋</button>' : ''}</div>`;
   });
-  $('mesa').innerHTML = jogos.join('') +
+  const podeComprar = vez && !mudou();
+  const monteHtml = `<button class="monteBtn${vez ? (podeComprar ? '' : ' bloq') : ' off'}" id="monteBtn" aria-label="${vez ? 'Comprar uma carta e passar a vez' : 'Monte'}"${vez ? '' : ' tabindex="-1"'}><span class="verso"></span><span class="verso"></span><span class="verso"></span>${vez ? '<b>+</b>' : ''}<small>${p.monte.length}</small></button>`;
+  $('mesa').innerHTML = monteHtml + jogos.join('') +
     (vez ? `<button class="novo${temSel ? ' alvo' : ''}" id="novoJogo">${!temSel ? '+ Jogo novo' : soMesa ? 'Separar em jogo novo' : 'Criar jogo novo aqui'}</button>` : '') +
     (jogos.length ? '' : `<span class="vazia">${vez ? 'Mesa vazia. Arraste 3 cartas da mão para cá.' : 'Mesa vazia.'}</span>`);
 
@@ -323,7 +334,7 @@ function renderMesa() {
   let st;
   if (!mudou()) st = temSel
     ? (soMesa ? 'Toque em “Separar em jogo novo” para tirar essas cartas do jogo, ou no ＋ de outro jogo para levá-las para lá.' : 'Toque no ＋ de um jogo para levar as cartas selecionadas, ou crie um jogo novo.')
-    : '<b class="vez">Sua vez.</b> Arraste as cartas para onde quiser, ou toque para selecionar. Desça 1 ou 3, ou compre e passe.';
+    : '<b class="vez">Sua vez.</b> Arraste as cartas para onde quiser, ou toque para selecionar. Desça 1 ou 3, ou toque no ＋ do monte para comprar e passar.';
   else if (temSel) st = soMesa ? 'Toque em “Separar em jogo novo” ou no ＋ de outro jogo.' : 'Toque no ＋ de um jogo para levar as cartas selecionadas, ou crie um jogo novo.';
   else {
     const okN = n === 1 || n === 3;
@@ -332,7 +343,6 @@ function renderMesa() {
   }
   $('status').innerHTML = st;
   $('confirmar').disabled = !(mudou() && (n === 1 || n === 3) && ruins === 0);
-  $('comprar').disabled = mudou();
   $('desfazer').disabled = !mudou() && !sel.size;
   $('voltar').disabled = ![...sel].some((id) => novos.has(id));
 }
@@ -462,7 +472,7 @@ $('confirmar').onclick = () => {
     return { ok: true, partida: r.estado, texto: `${eu.nome} desceu ${r.descidas} carta${r.descidas > 1 ? 's' : ''}.`, cartas: mesa.flat().filter((id) => !orig.has(id)) };
   });
 };
-$('comprar').onclick = async () => {
+async function comprarCarta() {
   let comprada = null;
   await jogar((p, eu) => {
     const r = comprar(p, EU);
@@ -471,7 +481,7 @@ $('comprar').onclick = async () => {
     return { ok: true, partida: r.estado, novaId: r.carta?.id, texto: r.carta ? `${eu.nome} não desceu e comprou uma carta.` : `${eu.nome} não desceu; o monte acabou.` };
   });
   if (comprada) aviso(`Você comprou: ${nomeCarta(comprada)}.`);
-};
+}
 
 
 // ---------- Arrastar cartas ----------
@@ -546,6 +556,11 @@ function moverSelecionadas(destino) {
 document.addEventListener('click', (e) => {
   if (suprimirClique || !sala || sala.status !== 'jogo' || !minhaVez()) return;
   const t = e.target;
+  if (t.closest('#monteBtn')) {
+    if (mudou()) aviso('Para comprar, desfaça antes as mudanças na mesa.');
+    else comprarCarta();
+    return;
+  }
   if (t.closest('#novoJogo')) { if (sel.size) moverSelecionadas(-1); else aviso('Primeiro selecione as cartas.'); return; }
   const poe = t.closest('.poe');
   if (poe) { moverSelecionadas(+poe.closest('.jogo').dataset.g); return; }
@@ -603,6 +618,9 @@ function conferirBalanco(s) {
     if (quem) aviso(`${quem.nome} recebeu o pedido de pressa.`);
   }
 }
+
+// A barra de botões fica fixa; a mesa ganha espaço no fim para não ficar escondida.
+new ResizeObserver(() => document.documentElement.style.setProperty('--barra-h', ($('barra').offsetHeight + 16) + 'px')).observe($('barra'));
 
 // ---------- Início ----------
 const doLink = new URLSearchParams(location.search).get('sala');
