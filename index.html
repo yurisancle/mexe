@@ -81,7 +81,7 @@ body.vezMinha #tMesa .card{touch-action:none}
 .barra .status{margin-bottom:8px}
 .barra .acoes{margin-top:0;flex-wrap:nowrap}
 .barra .acoes button{flex:1 1 0;padding:0 8px;white-space:nowrap}
-.barra #confirmar{flex:1.4 1 0}
+.barra #confirmar{flex:1.6 1 0}
 #tMesa{padding-bottom:var(--barra-h,140px)}
 .monteBtn{position:relative;width:58px;height:94px;min-height:0;padding:0;background:transparent;border-radius:9px;flex:none;align-self:center;margin-right:4px}
 .monteBtn .verso{position:absolute;left:0;top:0;width:48px;height:68px;border-radius:7px;background:repeating-linear-gradient(45deg,#a3201c 0 5px,#c8342e 5px 10px);border:3px solid #fffdf8;box-shadow:0 2px 4px rgba(0,0,0,.35)}
@@ -158,7 +158,6 @@ body.vezMinha #tMesa .card{touch-action:none}
     <div class="barra" id="barra">
       <div class="status" id="status"></div>
       <div class="acoes" id="controles">
-        <button class="ghost" id="voltar" disabled>Voltar à mão</button>
         <button class="ghost" id="desfazer" disabled>Desfazer</button>
         <button class="pri" id="confirmar" disabled>Confirmar</button>
       </div>
@@ -215,8 +214,8 @@ function criarMemoria() {
   };
 }
 $('modo').textContent = (sync.modo === 'online'
-  ? 'Online: cada um joga no seu celular. · v0.11'
-  : 'Modo de teste local: sem Firebase configurado, só funciona entre abas deste aparelho. · v0.11') + ' Para testar sozinho, entre com o código TEST.';
+  ? 'Online: cada um joga no seu celular. · v0.12'
+  : 'Modo de teste local: sem Firebase configurado, só funciona entre abas deste aparelho. · v0.12') + ' Para testar sozinho, entre com o código TEST.';
 
 // Identidade deste aparelho. No modo local cada aba é um jogador diferente.
 function meuId() {
@@ -364,7 +363,6 @@ function renderMesa() {
   $('status').innerHTML = st;
   $('confirmar').disabled = !(mudou() && (n === 1 || n === 3) && ruins === 0);
   $('desfazer').disabled = !mudou() && !sel.size;
-  $('voltar').disabled = ![...sel].some((id) => novos.has(id));
 }
 
 // ---------- Sala ----------
@@ -595,14 +593,6 @@ document.addEventListener('click', (e) => {
   if (card) { const id = card.dataset.id; sel.has(id) ? sel.delete(id) : sel.add(id); render(); }
 });
 $('desfazer').onclick = () => { trab = idsMesaOriginal(); sel.clear(); render(); aviso('A mesa voltou a ficar como estava no início da vez.'); };
-$('voltar').onclick = () => {
-  avisarMexendo();
-  const novos = new Set(novosIds());
-  const volta = [...sel].filter((id) => novos.has(id));
-  if ([...sel].some((id) => !novos.has(id) && trab.flat().includes(id))) aviso('Cartas que já estavam na mesa não podem voltar para a mão.');
-  trab = trab.map((j) => j.filter((id) => !volta.includes(id))).filter((j) => j.length);
-  sel.clear(); render();
-};
 $('ordNaipe').onclick = () => { ordem = 'naipe'; guardar('mexe-ordem', ordem); render(); };
 $('ordValor').onclick = () => { ordem = 'valor'; guardar('mexe-ordem', ordem); render(); };
 
